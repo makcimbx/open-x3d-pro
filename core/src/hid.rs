@@ -117,11 +117,9 @@ mod tests {
             .collect()
     }
 
-    /// Walks short items; returns report sizes and the top-level collections' (page, usage).
-    fn walk(desc: &[u8]) -> (ReportBits, Vec<(u32, u32)>) {
-        let (mut size, mut count, mut id, mut page, mut usage) = (0u32, 0u32, 0u8, 0u32, 0u32);
-        let (mut bits, mut tops, mut depth) = (BTreeMap::new(), Vec::new(), 0);
-        let mut i = 0;
+    /// Short items as (prefix, data).
+    fn items(desc: &[u8]) -> Vec<(u8, u32)> {
+        let (mut out, mut i) = (Vec::new(), 0);
         while i < desc.len() {
             let prefix = desc[i];
             assert_ne!(prefix, 0xFE, "long items not expected");
@@ -130,6 +128,17 @@ mod tests {
                 .iter()
                 .rev()
                 .fold(0u32, |acc, &b| (acc << 8) | u32::from(b));
+            out.push((prefix, data));
+            i += 1 + len;
+        }
+        out
+    }
+
+    /// Walks short items; returns report sizes and the top-level collections' (page, usage).
+    fn walk(desc: &[u8]) -> (ReportBits, Vec<(u32, u32)>) {
+        let (mut size, mut count, mut id, mut page, mut usage) = (0u32, 0u32, 0u8, 0u32, 0u32);
+        let (mut bits, mut tops, mut depth) = (BTreeMap::new(), Vec::new(), 0);
+        for (prefix, data) in items(desc) {
             match (prefix >> 2 & 3, prefix >> 4) {
                 (0, INPUT | FEATURE | 0x9) => {
                     *bits.entry((prefix >> 4, id)).or_insert(0) += size * count;
@@ -148,16 +157,38 @@ mod tests {
                 (2, 0x0) => usage = data,
                 _ => {}
             }
-            i += 1 + len;
         }
         assert_eq!(depth, 0, "unbalanced collections");
         (bits, tops)
     }
 
     #[test]
+    fn joystick_axis_order() {
+        // HidP_GetValueCaps, and DirectInput's EnumObjects after it, list main items in
+        // descriptor order but the usages of one main item in reverse. The stock device
+        // gives Y, X, Rz, Slider, and presets that bind axes by index rely on that.
+        const USAGE_HAT: u32 = 0x39;
+        let (mut page, mut usages, mut axes) = (0u32, Vec::<u32>::new(), Vec::<u32>::new());
+        for (prefix, data) in items(&driver_descriptor()) {
+            match (prefix >> 2 & 3, prefix >> 4) {
+                (0, tag) => {
+                    if tag == INPUT && page == u32::from(USAGE_PAGE_GENERIC_DESKTOP) {
+                        axes.extend(usages.iter().rev().filter(|&&u| u != USAGE_HAT));
+                    }
+                    usages.clear();
+                }
+                (1, 0x0) => page = data,
+                (2, 0x0) => usages.push(data),
+                _ => {}
+            }
+        }
+        assert_eq!(axes, vec![0x31, 0x30, 0x35, 0x36]);
+    }
+
+    #[test]
     fn descriptor_report_sizes() {
         let desc = driver_descriptor();
-        assert_eq!(desc.len(), 107);
+        assert_eq!(desc.len(), 113);
         let (bits, tops) = walk(&desc);
         assert_eq!(
             tops,

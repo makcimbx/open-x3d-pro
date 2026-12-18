@@ -20,7 +20,7 @@ The driver publishes its own report descriptor (`openx3d/descriptor.h`, which th
 | `HID\VID_046D&PID_C215&Col01` | Generic Desktop / Joystick | ID 1: X, Y, Rz, Slider (16-bit), hat, 32 buttons | inbox `input.inf` (+ `hidgamepad` on Win11), as today |
 | `HID\VID_046D&PID_C215&Col02` | Vendor 0xFF00 / 0x01 | ID 2 input (raw report, seq, flags); feature ID 3 config blob (SET/GET); feature ID 4 info (GET) | inbox HID-compliant vendor device; opened by the app |
 
-Games see one joystick with the real VID/PID. LGS's `WmFilter` matched `HID\VID_046D&PID_C215` and does not match the `&ColNN` IDs.
+Games see one joystick with the real VID/PID. Its axes are grouped as on the stock device, so DirectInput enumerates them in the stock order (Y, X, Rz, Slider) and presets that bind axes by index keep working. LGS's `WmFilter` matched `HID\VID_046D&PID_C215` and does not match the `&ColNN` IDs.
 
 The app sends a profile with `HidD_SetFeature(report 3)`. The driver validates it (magic, version, size, CRC32, and every field in range), applies it atomically, and stores it as `REG_BINARY Config` in its subkey of the device hardware key. On the next start the driver reloads it, or falls back to identity if it is missing or invalid.
 

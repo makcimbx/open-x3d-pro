@@ -9,14 +9,20 @@ static const UCHAR G_ReportDescriptor[] = {
     0x09, 0x04,                   /* Usage (Joystick) */
     0xA1, 0x01,                   /* Collection (Application) */
     0x85, 0x01,                   /*   Report ID (1) */
+    /* Main items grouped as on the stock device (X+Y, Rz, Slider), so HidP and
+     * DirectInput list the axes in its order: Y, X, Rz, Slider. Games and presets
+     * that bind axes by index expect that order. */
     0x09, 0x30,                   /*   Usage (X) */
     0x09, 0x31,                   /*   Usage (Y) */
-    0x09, 0x35,                   /*   Usage (Rz) */
-    0x09, 0x36,                   /*   Usage (Slider) */
     0x16, 0x01, 0x80,             /*   Logical Minimum (-32767): symmetric, so center is exactly 0 */
     0x26, 0xFF, 0x7F,             /*   Logical Maximum (32767) */
     0x75, 0x10,                   /*   Report Size (16) */
-    0x95, 0x04,                   /*   Report Count (4) */
+    0x95, 0x02,                   /*   Report Count (2) */
+    0x81, 0x02,                   /*   Input (Data,Var,Abs) */
+    0x09, 0x35,                   /*   Usage (Rz) */
+    0x95, 0x01,                   /*   Report Count (1) */
+    0x81, 0x02,                   /*   Input (Data,Var,Abs) */
+    0x09, 0x36,                   /*   Usage (Slider) */
     0x81, 0x02,                   /*   Input (Data,Var,Abs) */
     0x09, 0x39,                   /*   Usage (Hat switch) */
     0x15, 0x00,                   /*   Logical Minimum (0) */
@@ -59,7 +65,7 @@ static const UCHAR G_ReportDescriptor[] = {
     0xB1, 0x02,                   /*   Feature (Data,Var,Abs): driver info, GET only */
     0xC0,                         /* End Collection */
 };
-C_ASSERT(sizeof(G_ReportDescriptor) == 107);
+C_ASSERT(sizeof(G_ReportDescriptor) == 113);
 
 static const HID_DESCRIPTOR G_HidDescriptor = {
     0x09,                         /* bLength */
