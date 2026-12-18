@@ -5,7 +5,9 @@
 #include "descriptor.h"
 
 static const WCHAR kManufacturer[] = L"Logitech";
-static const WCHAR kProduct[] = L"Logitech Extreme 3D Pro (Open X3D)";
+/* The stock device's product string: SDL, Unity, Windows.Gaming.Input and browsers name the
+ * stick by it, and games may match presets on it. Device Manager shows the INF DeviceDesc. */
+static const WCHAR kProduct[] = L"Logitech Extreme 3D";
 
 NTSTATUS
 RequestCopyFromBuffer(_In_ WDFREQUEST Request, _In_reads_bytes_(Length) const VOID *Source, _In_ size_t Length)
